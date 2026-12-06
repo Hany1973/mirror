@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>LG Cast</title>
+<style>
+:root{--bg:#0b1220;--card:#141d33;--line:#243152;--tx:#e8eefc;--mu:#8fa0c4;--ac:#4f8cff;--ok:#2ecc71;--bad:#ff5c5c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding-bottom:calc(230px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px}
+#conn{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:6px}
+#conn i{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block}
+#conn.on i{background:var(--ok)}
+.tabs{display:flex;gap:6px;padding:10px 12px}
+.tabs button{flex:1;padding:11px 4px;border:1px solid var(--line);background:var(--card);color:var(--mu);border-radius:12px;font-size:15px}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+section{display:none;padding:4px 14px}
+section.on{display:block}
+input,select,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px;margin:6px 0}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:17px;font-weight:600;margin:8px 0}
+.btn.alt{background:var(--card);border:1px solid var(--line);color:var(--tx)}
+.hint{color:var(--mu);font-size:13px;line-height:1.7;margin:8px 2px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line)}
+.row img{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#0d1530}
+.row .n{flex:1;min-width:0}
+.row .n b{display:block;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .n small{color:var(--mu);font-size:12px}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar div{height:100%;background:var(--ac)}
+.x{background:none;border:0;color:var(--mu);font-size:20px;padding:6px 10px}
+#pair{padding:40px 20px;text-align:center}
+#pair input{text-align:center;font-size:26px;letter-spacing:4px;direction:ltr;text-transform:uppercase}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#101a30;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+#npt{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nps{font-size:13px;color:var(--mu);margin-top:2px}
+.tl{display:flex;align-items:center;gap:8px;direction:ltr;margin:8px 0 4px;font-size:13px;color:var(--mu)}
+.tl input{margin:0;padding:0;flex:1;accent-color:var(--ac);height:28px;background:none;border:0}
+.ctl{display:flex;justify-content:space-between;align-items:center;direction:ltr;gap:6px}
+.ctl button{flex:1;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:15px}
+.ctl button.main{flex:1.3;background:var(--ac);border-color:var(--ac);font-size:22px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9;padding:20px}
+#modal div{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:380px}
+#modal p{margin:0 0 6px;font-size:17px}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:12px;font-size:14px;display:none;z-index:10;max-width:90%}
+</style>
+</head>
+<body>
+<header><h1>📺 LG Cast</h1><div id="conn"><i></i><span>غير متصل</span></div></header>
+
+<div id="pair">
+  <h2>اربط الشاشة</h2>
+  <p class="hint">افتح تطبيق LG Cast على الشاشة وستظهر لك رموز، اكتبها هنا مرة واحدة فقط.</p>
+  <input id="codeIn" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+  <button class="btn" id="pairBtn">ربط</button>
+</div>
+
+<main id="main" style="display:none">
+<div class="tabs">
+  <button data-t="t1" class="on">رابط</button>
+  <button data-t="t2">قنوات IPTV</button>
+  <button data-t="t3">استكمال</button>
+</div>
+
+<section id="t1" class="on">
+  <input id="url" type="url" inputmode="url" dir="ltr" placeholder="رابط فيديو أو قناة (mp4 / m3u8 / ...)">
+  <input id="ttl" placeholder="اسم (اختياري)">
+  <button class="btn" id="playBtn">▶ تشغيل على الشاشة</button>
+  <p class="hint">الشاشة تشغّل غالباً MP4 وروابط HLS (m3u8). بعض الصيغ مثل MKV قد لا تعمل.</p>
+  <button class="btn alt" id="unpair">تغيير الشاشة / رمز الربط</button>
+</section>
+
+<section id="t2">
+  <input id="plUrl" type="url" dir="ltr" placeholder="رابط قائمة IPTV (m3u)">
+  <button class="btn" id="plLoad">تحميل من الرابط</button>
+  <button class="btn alt" id="plFileBtn">أو اختر ملف m3u من الموبايل</button>
+  <input id="plFile" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl,*/*" style="display:none">
+  <p class="hint" id="plInfo">لم يتم تحميل قائمة بعد. إن فشل التحميل من الرابط (بسبب حماية المتصفح)، نزّل الملف على الموبايل ثم اخترْه من الزر بالأعلى. القائمة تُحفظ على الموبايل.</p>
+  <div id="plTools" style="display:none">
+    <input id="q" placeholder="🔍 بحث عن قناة">
+    <select id="grp"><option value="">كل المجموعات</option></select>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section id="t3"><div id="resume"></div></section>
+</main>
+
+<div id="bar" style="display:none">
+  <div id="npt">لا يوجد تشغيل</div><div id="nps">—</div>
+  <div class="tl"><span id="tc">0:00</span><input type="range" id="sk" min="0" max="0" value="0"><span id="td">0:00</span></div>
+  <div class="ctl">
+    <button data-s="-60">−1د</button>
+    <button data-s="-10">−10</button>
+    <button class="main" id="pp">▶</button>
+    <button data-s="10">+10</button>
+    <button data-s="60">+1د</button>
+    <button id="stopBtn">⏹</button>
+  </div>
+</div>
+<div id="modal"><div id="mb"></div></div>
+<div id="toast"></div>
+
+<script>
+const NTFY='https://ntfy.sh/';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let code=localStorage.getItem('lgcast_code')||'';
+let pos={};try{pos=JSON.parse(localStorage.getItem('lgcast_pos')||'{}')}catch(e){}
+let st={s:'idle',t:0,d:0,u:'',ti:'',at:Date.now()}, es=null, drag=false, tvAlive=false, pingTimer=null;
+let channels=[], shown=[];
+
+function toast(t,ms=2800){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',ms)}
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const savePos=()=>{try{localStorage.setItem('lgcast_pos',JSON.stringify(pos))}catch(e){}};
+
+/* ---------- pairing ---------- */
+function showApp(){const p=!!code;$('#pair').style.display=p?'none':'block';$('#main').style.display=p?'block':'none';$('#bar').style.display=p?'block':'none'}
+$('#pairBtn').onclick=()=>{
+  let c=$('#codeIn').value.trim().toLowerCase().replace(/^lgcast-/,'').replace(/[^a-z0-9]/g,'');
+  if(c.length<6){toast('الرمز غير صحيح');return}
+  code=c;localStorage.setItem('lgcast_code',code);showApp();connect();
+};
+$('#unpair').onclick=()=>{if(confirm('إلغاء الربط الحالي؟')){localStorage.removeItem('lgcast_code');code='';if(es)es.close();setConn(false);showApp()}};
+
+/* ---------- relay ---------- */
+const topic=k=>NTFY+'lgcast-'+code+'-'+k;
+function send(o){return fetch(topic('cmd'),{method:'POST',body:JSON.stringify(o)}).catch(()=>toast('تعذر الإرسال، تحقق من الإنترنت'))}
+function setConn(on,txt){$('#conn').className=on?'on':'';$('#conn span').textContent=txt||(on?'الشاشة متصلة':'غير متصل')}
+function ping(){
+  send({c:'ping'});
+  clearTimeout(pingTimer);
+  pingTimer=setTimeout(()=>{if(!tvAlive)setConn(false,'الشاشة لا ترد - افتح التطبيق عليها')},6000);
+}
+function connect(){
+  if(!code)return;
+  if(es)es.close();
+  tvAlive=false;setConn(false,'جارٍ الاتصال...');
+  es=new EventSource(topic('st')+'/sse');
+  es.onopen=()=>ping();
+  es.onmessage=ev=>{
+    try{
+      const m=JSON.parse(ev.data);if(m.event!=='message')return;
+      onStatus(JSON.parse(m.message));
+    }catch(e){}
+  };
+  es.onerror=()=>{if(es.readyState===2)setTimeout(connect,4000)};
+}
+function onStatus(s){
+  tvAlive=true;setConn(true);
+  st={...s,at:Date.now()};
+  if(s.u&&s.d>0){
+    if(s.s==='ended'||s.t>s.d-20){delete pos[s.u]}
+    else if(s.s==='playing'||s.s==='paused'){pos[s.u]={t:s.t,d:s.d,ti:s.ti||s.u,ts:Date.now()}}
+    savePos();renderResume();
+  }
+  if(s.s==='error')toast('تعذر تشغيل هذا الرابط على الشاشة (صيغة غير مدعومة؟)',5000);
+  render();
+}
+setInterval(()=>{if(code&&document.visibilityState==='visible'&&!(tvAlive&&st.s==='playing'))ping()},25000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&code)ping()});
+
+/* ---------- play + resume ---------- */
+function ask(html,btns){
+  $('#mb').innerHTML=html+btns.map((b,i)=>`<button class="btn ${b.alt?'alt':''}" data-i="${i}">${b.t}</button>`).join('');
+  $('#modal').style.display='flex';
+  $$('#mb button').forEach(el=>el.onclick=()=>{$('#modal').style.display='none';btns[el.dataset.i].f()});
+}
+function go(url,title,t){
+  send({c:'play',url,title,t});
+  st={s:'buffering',t,d:0,u:url,ti:title,at:Date.now()};render();
+}
+function play(url,title){
+  url=(url||'').trim();if(!url){toast('اكتب الرابط أولاً');return}
+  title=title||url.split('/').pop().split('?')[0]||url;
+  const sv=pos[url];
+  if(sv&&sv.t>15){
+    ask(`<p>${esc(title)}</p><p class="hint">توقفت عند ${fmt(sv.t)} من ${fmt(sv.d)}</p>`,
+      [{t:'▶ استكمال من '+fmt(sv.t),f:()=>go(url,title,sv.t)},{t:'من البداية',alt:1,f:()=>go(url,title,0)}]);
+  }else go(url,title,0);
+}
+$('#playBtn').onclick=()=>play($('#url').value,$('#ttl').value.trim());
+
+/* ---------- controls ---------- */
+function curT(){return st.s==='playing'?st.t+(Date.now()-st.at)/1000:st.t}
+$('#pp').onclick=()=>{
+  if(st.s==='playing'){send({c:'pause'});st.s='paused';st.t=curT();st.at=Date.now()}
+  else if(st.s==='paused'){send({c:'resume'});st.s='playing';st.at=Date.now()}
+  else if(st.s==='ended'&&st.u){go(st.u,st.ti,0)}
+  render();
+};
+$$('[data-s]').forEach(b=>b.onclick=()=>{
+  if(!st.d){toast('بث مباشر - لا يمكن التقديم أو الإرجاع');return}
+  send({c:'skip',d:+b.dataset.s});
+  st.t=Math.max(0,Math.min(st.d,curT()+ +b.dataset.s));st.at=Date.now();render();
+});
+$('#stopBtn').onclick=()=>{send({c:'stop'});st={s:'idle',t:0,d:0,u:'',ti:'',at:Date.now()};render()};
+const sk=$('#sk');
+sk.oninput=()=>{drag=true;$('#tc').textContent=fmt(sk.value)};
+sk.onchange=()=>{send({c:'seek',t:+sk.value});st.t=+sk.value;st.at=Date.now();drag=false;render()};
+
+const LBL={idle:'لا يوجد تشغيل',playing:'يعمل الآن',paused:'متوقف مؤقتاً',buffering:'جارٍ التحميل...',ended:'انتهى',error:'خطأ في التشغيل'};
+function render(){
+  $('#npt').textContent=st.ti||'لا يوجد تشغيل';
+  $('#nps').textContent=(LBL[st.s]||'')+(st.s!=='idle'&&!st.d?' • بث مباشر':'');
+  $('#pp').textContent=st.s==='playing'?'⏸':'▶';
+  sk.disabled=!st.d;sk.max=st.d||0;
+  if(!drag){const t=Math.min(curT(),st.d||curT());sk.value=st.d?t:0;$('#tc').textContent=fmt(st.d?t:0)}
+  $('#td').textContent=st.d?fmt(st.d):'LIVE';
+}
+setInterval(render,500);
+
+/* ---------- tabs ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{
+  $$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  $$('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  if(b.dataset.t==='t3')renderResume();
+});
+
+/* ---------- resume list ---------- */
+function renderResume(){
+  const items=Object.entries(pos).sort((a,b)=>b[1].ts-a[1].ts);
+  $('#resume').innerHTML=items.length?items.map(([u,p],i)=>`
+    <div class="row"><div class="n" data-u="${i}"><b>${esc(p.ti)}</b><small>${fmt(p.t)} / ${fmt(p.d)}</small>
+    <div class="bar"><div style="width:${Math.min(100,p.t/p.d*100)}%"></div></div></div>
+    <button class="x" data-d="${i}">🗑</button></div>`).join('')
+    :'<p class="hint">لا توجد فيديوهات محفوظة بعد. أي فيديو تتوقف عنده سيظهر هنا لتستكمله.</p>';
+  $$('#resume [data-u]').forEach(el=>el.onclick=()=>{const [u,p]=items[el.dataset.u];go(u,p.ti,p.t)});
+  $$('#resume [data-d]').forEach(el=>el.onclick=e=>{e.stopPropagation();delete pos[items[el.dataset.d][0]];savePos();renderResume()});
+}
+
+/* ---------- IPTV playlist ---------- */
+const idb=(m,v)=>new Promise((res,rej)=>{
+  const r=indexedDB.open('lgcast',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('k');
+  r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const s=r.result.transaction('k',m==='get'?'readonly':'readwrite').objectStore('k');const q=m==='get'?s.get('pl'):s.put(v,'pl');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)};
+});
+function parseM3U(txt){
+  const out=[];let cur=null;
+  for(const raw of txt.split(/\r?\n/)){
+    const l=raw.trim();if(!l)continue;
+    if(l.startsWith('#EXTINF')){
+      const a=k=>{const m=l.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:''};
+      const i=l.lastIndexOf(',');
+      cur={n:(i>=0?l.slice(i+1).trim():'')||a('tvg-name')||'بدون اسم',g:a('group-title')||'بدون مجموعة',l:a('tvg-logo')};
+    }else if(!l.startsWith('#')&&cur){cur.u=l;out.push(cur);cur=null}
+  }
+  return out;
+}
+function setChannels(list,src){
+  channels=list;
+  const groups=[...new Set(list.map(c=>c.g))].sort();
+  $('#grp').innerHTML='<option value="">كل المجموعات ('+list.length+')</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');
+  $('#plTools').style.display=list.length?'block':'none';
+  $('#plInfo').textContent=list.length?`تم تحميل ${list.length} قناة${src?' من '+src:''}.`:'لا توجد قنوات في هذا الملف.';
+  renderList();
+}
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase(), g=$('#grp').value;
+  shown=channels.filter(c=>(!g||c.g===g)&&(!q||c.n.toLowerCase().includes(q)));
+  const part=shown.slice(0,150);
+  $('#list').innerHTML=part.map((c,i)=>`<div class="row" data-i="${i}">
+    ${c.l?`<img loading="lazy" src="${esc(c.l)}" onerror="this.style.visibility='hidden'">`:'<img style="visibility:hidden">'}
+    <div class="n"><b>${esc(c.n)}</b><small>${esc(c.g)}</small></div><span>▶</span></div>`).join('')
+    +(shown.length>150?`<p class="hint">يعرض أول 150 نتيجة من ${shown.length}. استخدم البحث أو المجموعات.</p>`:'');
+  $$('#list .row').forEach(el=>el.onclick=()=>{const c=part[el.dataset.i];play(c.u,c.n)});
+}
+$('#q').oninput=renderList;$('#grp').onchange=renderList;
+async function loadText(txt,src){
+  const list=parseM3U(txt);
+  setChannels(list,src);
+  if(list.length){try{await idb('put',{list,src})}catch(e){}}
+}
+$('#plLoad').onclick=async()=>{
+  const u=$('#plUrl').value.trim();if(!u){toast('اكتب رابط القائمة');return}
+  $('#plInfo').textContent='جارٍ التحميل...';
+  try{const r=await fetch(u);if(!r.ok)throw 0;await loadText(await r.text(),'الرابط')}
+  catch(e){$('#plInfo').textContent='تعذر تحميل الرابط من المتصفح (غالباً بسبب حماية CORS أو رابط http). نزّل الملف على الموبايل ثم اخترْه بالزر الذي بالأعلى.'}
+};
+$('#plFileBtn').onclick=()=>$('#plFile').click();
+$('#plFile').onchange=async e=>{const f=e.target.files[0];if(f)await loadText(await f.text(),f.name)};
+idb('get').then(d=>{if(d&&d.list)setChannels(d.list,d.src)}).catch(()=>{});
+
+/* ---------- start ---------- */
+showApp();render();renderResume();connect();
+</script>
+</body>
+</html>
